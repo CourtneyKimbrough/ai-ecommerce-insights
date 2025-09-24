@@ -20,7 +20,7 @@ def clean_text(text):
 df = pd.read_csv('digital_listings.csv', encoding='utf-8')
 
 # Columns to clean
-columns_to_clean = ['title', 'description', 'tags']  # adjust to your CSV headers
+columns_to_clean = ['title', 'description', 'tags'] 
 for col in columns_to_clean:
     if col in df.columns:
         df[col] = df[col].apply(clean_text)
@@ -28,4 +28,4 @@ for col in columns_to_clean:
 # Save cleaned CSV with utf-8 encoding
 df.to_csv('digital_listings_cleaned.csv', index=False, encoding='utf-8')
 
-print("✅ All fancy Unicode letters, emojis, and HTML entities removed. Text is now clean ASCII.")
+print("All fancy Unicode letters, emojis, and HTML entities removed. Text is now clean ASCII.")
