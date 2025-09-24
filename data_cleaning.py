@@ -1,36 +1,31 @@
 import pandas as pd
 import re
+from unidecode import unidecode
+import html
 
-# Load CSV
-df = pd.read_csv("etsy_listings.csv")
-
-# Only take the first 5 rows for testing
-df_test = df.head(5)
-
-# Function to clean text
 def clean_text(text):
-    if not text:
-        return ""
-    text = text.lower()
-    text = re.sub(r"[^\w\s]", "", text)
-    text = re.sub(r"\s+", " ", text)
+    if not isinstance(text, str):
+        return text
+    # Step 1: convert fancy Unicode letters to plain ASCII
+    text = unidecode(text)
+    # Step 2: decode HTML entities
+    text = html.unescape(text)
+    # Step 3: remove emojis and non-ASCII symbols
+    text = re.sub(r'[^\x00-\x7F]+', '', text)
+    # Step 4: collapse multiple spaces and newlines
+    text = re.sub(r'\s+', ' ', text)
     return text.strip()
 
-# Clean title and description on test rows
-df_test['title_clean'] = df_test['title'].apply(clean_text)
-df_test['description_clean'] = df_test['description'].apply(clean_text)
+# Load CSV with utf-8 encoding
+df = pd.read_csv('digital_listings.csv', encoding='utf-8')
 
-# Clean tags (assuming tags are lists in the CSV)
-def clean_tags(tag_list):
-    if pd.isna(tag_list) or tag_list == "[]":
-        return ""
-    if isinstance(tag_list, str):
-        tag_list = eval(tag_list)
-    return clean_text(" ".join(tag_list))
+# Columns to clean
+columns_to_clean = ['title', 'description', 'tags']  # adjust to your CSV headers
+for col in columns_to_clean:
+    if col in df.columns:
+        df[col] = df[col].apply(clean_text)
 
-df_test['tags_clean'] = df_test['tags'].apply(clean_tags)
+# Save cleaned CSV with utf-8 encoding
+df.to_csv('digital_listings_cleaned.csv', index=False, encoding='utf-8')
 
-# Combine all text
-df_test['all_text_clean'] = df_test['title_clean'] + " " + df_test['tags_clean'] + " " + df_test['description_clean']
-
-print(df_test[['title_clean', 'tags_clean', 'description_clean', 'all_text_clean']])
+print("✅ All fancy Unicode letters, emojis, and HTML entities removed. Text is now clean ASCII.")
