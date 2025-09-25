@@ -6,11 +6,11 @@ import html
 def clean_text(text):
     if not isinstance(text, str):
         return text
-    # Step 1: convert fancy Unicode letters to plain ASCII
+    # convert fancy Unicode letters to plain ASCII
     text = unidecode(text)
-    # Step 2: decode HTML entities
+    #  decode HTML entities
     text = html.unescape(text)
-    # Step 3: remove emojis and non-ASCII symbols
+    # remove emojis and non-ASCII symbols
     text = re.sub(r'[^\x00-\x7F]+', '', text)
     # Step 4: collapse multiple spaces and newlines
     text = re.sub(r'\s+', ' ', text)
@@ -19,7 +19,6 @@ def clean_text(text):
 # Load CSV with utf-8 encoding
 df = pd.read_csv('digital_listings.csv', encoding='utf-8')
 
-# Columns to clean
 columns_to_clean = ['title', 'description', 'tags'] 
 for col in columns_to_clean:
     if col in df.columns:

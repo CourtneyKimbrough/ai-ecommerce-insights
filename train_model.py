@@ -1,12 +1,10 @@
-# filename: listing_visibility_model_no_punkt.py
-
 import os
 import re
 from datetime import datetime
 
 import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import r2_score, mean_absolute_error
 
@@ -14,26 +12,19 @@ import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import RegexpTokenizer
 
-# ----------------------------
-# NLP setup
-# ----------------------------
-# Use local nltk_data inside the project
+# Load NLTK data
 nltk_data_dir = os.path.join(os.path.dirname(__file__), 'nltk_data')
 nltk.data.path.append(nltk_data_dir)
 
-# Load stopwords from local nltk_data
+# Load stopwords
 stop_words = set(stopwords.words('english'))
 tokenizer = RegexpTokenizer(r'\w+')  # Only letters, numbers ignored
 
-# ----------------------------
-# 1️⃣ Load listings
-# ----------------------------
+# Load listings
 df = pd.read_csv('digital_listings_with_normalized_score.csv', encoding='utf-8')
 print(f"Loaded {len(df)} listings\n")
 
-# ----------------------------
-# 2️⃣ Preprocess date_listed
-# ----------------------------
+# Process date_listed
 if 'date_listed' in df.columns:
     df['date_listed'] = pd.to_datetime(df['date_listed'], errors='coerce')
     today = pd.to_datetime('today')
@@ -45,9 +36,7 @@ for col in ['num_favorers', 'featured_rank', 'normalized_keyword_score', 'days_s
     if col in df.columns:
         df[col] = df[col].fillna(0)
 
-# ----------------------------
-# 3️⃣ NLP-derived features
-# ----------------------------
+# Extract text
 def extract_text_features(row):
     text = ' '.join([str(row.get(col, '')) for col in ['title', 'tags', 'description']])
     text = text.lower()
@@ -65,9 +54,7 @@ def extract_text_features(row):
 nlp_features = df.apply(extract_text_features, axis=1)
 df = pd.concat([df, nlp_features], axis=1)
 
-# ----------------------------
-# 4️⃣ Compute 0-100 visibility score
-# ----------------------------
+# Compute visibility score out of 100
 if 'views' not in df.columns:
     raise ValueError("Column 'views' is required to calculate visibility score.")
 
@@ -80,9 +67,6 @@ df['visibility_score'] = (
     if max_score - min_score > 0 else 0
 )
 
-# ----------------------------
-# 5️⃣ Features and target
-# ----------------------------
 feature_cols = [
     'normalized_keyword_score',
     'num_favorers',
@@ -95,37 +79,33 @@ feature_cols = [
 X = df[feature_cols]
 y = df['visibility_score']
 
-# ----------------------------
-# 6️⃣ Train/test split
-# ----------------------------
+# Splits the data into training and testing
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# ----------------------------
-# 7️⃣ Fit Random Forest Regressor
-# ----------------------------
+# Creates a Random Forest regression model with 100 trees
 model = RandomForestRegressor(n_estimators=100, random_state=42)
 model.fit(X_train, y_train)
 
-# ----------------------------
-# 8️⃣ Make predictions
-# ----------------------------
+
+# Cross-validation (5-fold) on the training data
+cv_scores = cross_val_score(model, X_train, y_train, cv=5, scoring='r2')
+print(f"5-fold CV R² scores: {cv_scores}")
+print(f"Mean CV R² score: {cv_scores.mean():.4f}\n")
+
+# Predicts visibility scores for test set
 y_pred = model.predict(X_test)
 
-# ----------------------------
-# 9️⃣ Evaluate model
-# ----------------------------
+# Computes model performance metrics
 r2 = r2_score(y_test, y_pred)
 mae = mean_absolute_error(y_test, y_pred)
 
-print("Model Evaluation:")
+print("Step 4 complete: Model evaluation")
 print(f"R^2 score: {r2:.4f}")
 print(f"Mean Absolute Error: {mae:.2f} (percentage points)\n")
 
-# ----------------------------
-# 🔟 Save predictions
-# ----------------------------
+# Saves predictions
 df_predictions = X_test.copy()
 df_predictions['actual_visibility'] = y_test
 df_predictions['predicted_visibility'] = y_pred
-df_predictions.to_csv('listing_visibility_predictions_no_punkt.csv', index=False)
-print("Predictions saved to 'listing_visibility_predictions_no_punkt.csv'")
+df_predictions.to_csv('listing_visibility_predictions.csv', index=False)
+print("Predictions saved to 'listing_visibility_predictions.csv'")
