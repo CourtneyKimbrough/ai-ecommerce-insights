@@ -1,4 +1,4 @@
-# AI E-Commerce Insights
+# Machine Learning E-Commerce Insights
 
 ## Project Overview
 This project predicts the visibility score of digital listings based on features such as keyword relevance, favorites, featured rank, and text-based features. The workflow involves cleaning data, computing keyword scores, calculating listing scores, and training a Random Forest regression model.
